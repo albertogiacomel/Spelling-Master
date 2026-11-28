@@ -48,7 +48,7 @@ npm run verify:live      # confronto del deploy con dist locale
 
 ## Deploy
 
-Cloudflare Pages, progetto `spelling-avm` (il progetto `spelling` e' una release storica e non serve il dominio), output `dist/`:
+Cloudflare Pages, progetto `spelling-avm`, output `dist/`:
 
 ```sh
 npx wrangler pages deploy dist --project-name spelling-avm --branch main
@@ -56,11 +56,14 @@ npx wrangler pages deploy dist --project-name spelling-avm --branch main
 
 Il rilascio puo' passare anche dal workflow centrale `pages-deploy.yml` del repo AgentPippo, che possiede il secret `CLOUDFLARE_API_TOKEN` e verifica l'hash live.
 
-Il dominio personalizzato è `spelling.giacomel.info`; il CNAME deve puntare a
-`spelling-avm.pages.dev`. In questa zona il record va lasciato in **DNS only**
-(proxy Cloudflare disattivato): la regola wildcard `*.giacomel.info` risponde 403
-prima di Pages e impedirebbe la validazione HTTP del certificato. La policy e i
-preferiti privacy sono in `https://spelling.giacomel.info/privacy.html`.
+Stato al 2026-11-28: `spelling-avm` esiste nell'account del token con sottodominio `spelling-avm-cgy.pages.dev`, ma `spelling.giacomel.info` **non e' ancora servito da quel progetto**. Il custom domain e' agganciato al progetto storico `spelling`; il CNAME pubblico punta a `spelling-avm.pages.dev` di un altro account. Spostare il dominio e' un cambio di routing in produzione: richiede approvazione esplicita ed e' tracciato nel backlog operativo. Fino ad allora `verify:live` vale solo per `spelling-avm-cgy.pages.dev`.
+
+Il dominio personalizzato è `spelling.giacomel.info`; dopo il ri-aggancio il CNAME
+dovrà puntare al sottodominio del progetto `spelling-avm`. In questa zona il record
+va lasciato in **DNS only** (proxy Cloudflare disattivato): la regola wildcard
+`*.giacomel.info` risponde 403 prima di Pages e impedirebbe la validazione HTTP
+del certificato. La policy e i preferiti privacy sono in
+`https://spelling.giacomel.info/privacy.html`.
 
 ## Struttura
 
