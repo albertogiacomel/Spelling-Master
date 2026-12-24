@@ -94,6 +94,28 @@ registerGameProfile({
   },
 });
 
+function readUrlSeed(): number | null {
+  try {
+    const hashMatch = /(?:^|[#&])seed=(\d+)/.exec(window.location.hash);
+    if (hashMatch?.[1]) return Number.parseInt(hashMatch[1], 10) >>> 0;
+    const querySeed = new URLSearchParams(window.location.search).get('seed');
+    if (querySeed && /^\d+$/.test(querySeed)) return Number.parseInt(querySeed, 10) >>> 0;
+  } catch {
+    // Non-browser or opaque origin
+  }
+  return null;
+}
+
+function createMulberry32(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 class SpellingApp {
   readonly settings = createSettings();
   readonly options = createOptions();
@@ -108,6 +130,7 @@ class SpellingApp {
   #lastResult: LastResult | null = null;
   #audioRun = 0;
   #autoPlayTimer = 0;
+  #rng: () => number = createMulberry32(readUrlSeed() ?? (Date.now() >>> 0));
 
   constructor() {
     this.#options = this.options.load();
@@ -510,6 +533,8 @@ class SpellingApp {
   private startGame(mode: GameMode): void {
     this.stopSpeech();
     this.clearAutoPlay();
+    const urlSeed = readUrlSeed();
+    if (urlSeed !== null) this.#rng = createMulberry32(urlSeed);
     this.#state = {
       ...this.#state,
       mode,
@@ -539,12 +564,12 @@ class SpellingApp {
     state.gameOver = false;
     state.wordNumber += 1;
     state.activeMode = state.mode === 'mixed'
-      ? (Math.random() < 0.5 ? 'direct' : 'indirect')
+      ? (this.#rng() < 0.5 ? 'direct' : 'indirect')
       : state.mode;
 
     const pool = getPool(this.currentDifficulty());
     if (pool.every((entry) => state.used.has(entry.word))) state.used.clear();
-    const chosen = pickWord(pool, state.used);
+    const chosen = pickWord(pool, state.used, this.#rng);
     state.used.add(chosen.word);
     state.current = chosen;
 
